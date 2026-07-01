@@ -169,6 +169,7 @@
     #printView{position:static;padding:0;}
     body{padding:0;background:#fff;}
     .print-item{page-break-inside:avoid;border-color:#000;}
+    body.printing > *:not(#printView){display:none !important;}
   }
 </style>
 </head>
@@ -785,8 +786,12 @@
     });
 
     $('printBtn').addEventListener('click', openPrint);
-    $('closePrint').addEventListener('click', function(){ $('printView').classList.add('hidden'); });
-    $('doPrint').addEventListener('click', function(){ window.print(); });
+    $('closePrint').addEventListener('click', function(){ $('printView').classList.add('hidden'); document.body.classList.remove('printing'); });
+    $('doPrint').addEventListener('click', function(){
+      document.body.classList.add('printing');
+      window.print();
+    });
+    window.addEventListener('afterprint', function(){ document.body.classList.remove('printing'); });
   }
 
   /* ---------- init ---------- */
