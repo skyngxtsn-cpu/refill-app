@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="リフィル管理">
+<title>リフィル来局管理</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --text:#1f2933; --muted:#7b8794; --border:#e1e6ec;
+    --primary:#2563eb; --primary-d:#1d4ed8;
+    --red:#dc2626; --red-bg:#fef2f2;
+    --yellow:#d97706; --yellow-bg:#fffbeb;
+    --green:#059669; --green-bg:#ecfdf5;
+    --blue:#2563eb; --blue-bg:#eff6ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;padding-bottom:70px;}
+  h1,h2,h3{margin:0;}
+  button{font-family:inherit;cursor:pointer;}
+  .hidden{display:none !important;}
+
+  header{background:var(--primary);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 4px rgba(0,0,0,.12);}
+  header h1{font-size:17px;font-weight:700;}
+  header .hdr-btn{background:rgba(255,255,255,.18);border:none;color:#fff;font-size:13px;
+    padding:6px 12px;border-radius:8px;font-weight:600;}
+
+  .demo-banner{background:#fff7ed;color:#9a3412;border-bottom:1px solid #fed7aa;
+    font-size:12.5px;padding:8px 16px;text-align:center;}
+  .demo-banner b{font-weight:700;}
+
+  main{padding:14px 14px 24px;max-width:640px;margin:0 auto;}
+
+  /* summary chips */
+  .summary{display:flex;gap:10px;margin-bottom:14px;}
+  .chip{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:10px 12px;text-align:center;}
+  .chip .n{font-size:24px;font-weight:800;line-height:1;}
+  .chip .l{font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .chip.g .n{color:var(--green);} .chip.a .n{color:var(--red);} .chip.b .n{color:var(--blue);}
+
+  .sec-title{font-size:13px;color:var(--muted);font-weight:700;margin:18px 2px 8px;}
+
+  /* patient card */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:12px 14px;margin-bottom:10px;position:relative;overflow:hidden;}
+  .card .bar{position:absolute;left:0;top:0;bottom:0;width:5px;}
+  .card.red .bar{background:var(--red);} .card.yellow .bar{background:var(--yellow);}
+  .card.green .bar{background:var(--green);} .card.blue .bar{background:var(--blue);}
+  .card.future .bar,.card.done .bar,.card.unknown .bar{background:#cbd5e1;}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .card .pname{font-size:16.5px;font-weight:700;}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;}
+  .badge.red{background:var(--red-bg);color:var(--red);}
+  .badge.yellow{background:var(--yellow-bg);color:var(--yellow);}
+  .badge.green{background:var(--green-bg);color:var(--green);}
+  .badge.blue{background:var(--blue-bg);color:var(--blue);}
+  .badge.future,.badge.done,.badge.unknown{background:#f1f5f9;color:#64748b;}
+  .card .meta{font-size:13px;color:var(--muted);margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px;}
+  .card .meta .k{color:var(--text);font-weight:600;}
+  .card .refill-tag{display:inline-block;background:#eef2f7;color:#334155;font-weight:700;
+    font-size:12px;padding:2px 8px;border-radius:6px;}
+  .card-actions{display:flex;gap:8px;margin-top:10px;}
+  .btn{border:none;border-radius:9px;padding:9px 12px;font-size:13.5px;font-weight:700;}
+  .btn-primary{background:var(--primary);color:#fff;flex:1;}
+  .btn-primary:active{background:var(--primary-d);}
+  .btn-ghost{background:#eef2f7;color:#334155;}
+  .btn-tel{background:var(--green-bg);color:var(--green);text-decoration:none;
+    display:inline-flex;align-items:center;padding:9px 12px;border-radius:9px;font-weight:700;font-size:13.5px;}
+
+  .empty{text-align:center;color:var(--muted);padding:34px 10px;font-size:14px;}
+
+  /* calendar */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .cal-head button{background:var(--card);border:1px solid var(--border);border-radius:9px;
+    width:38px;height:38px;font-size:18px;color:var(--primary);}
+  .cal-head .ym{font-size:16px;font-weight:700;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .cal-dow{text-align:center;font-size:11px;color:var(--muted);font-weight:700;padding:2px 0;}
+  .cal-dow.sun{color:var(--red);} .cal-dow.sat{color:var(--blue);}
+  .cal-cell{background:var(--card);border:1px solid var(--border);border-radius:8px;min-height:52px;
+    padding:3px 4px;font-size:11px;overflow:hidden;}
+  .cal-cell.empty{background:transparent;border:none;}
+  .cal-cell.today{border-color:var(--primary);border-width:2px;}
+  .cal-cell .dnum{font-size:11px;color:var(--muted);font-weight:700;}
+  .cal-cell.hasp{cursor:pointer;}
+  .cal-name{background:var(--blue-bg);color:var(--blue);border-radius:4px;padding:1px 3px;
+    margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;}
+  .cal-name.red{background:var(--red-bg);color:var(--red);}
+  .cal-name.yellow{background:var(--yellow-bg);color:var(--yellow);}
+  .cal-name.green{background:var(--green-bg);color:var(--green);}
+
+  /* forms */
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:4px;}
+  .field label .req{color:var(--red);}
+  .field input,.field textarea{width:100%;padding:10px 11px;border:1px solid var(--border);
+    border-radius:9px;font-size:15px;font-family:inherit;background:#fff;}
+  .field textarea{resize:vertical;min-height:56px;}
+  .field .hint{font-size:11.5px;color:var(--muted);margin-top:3px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .form-actions{display:flex;gap:10px;margin-top:16px;}
+  .form-actions .btn{flex:1;padding:12px;}
+
+  .list-row{background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:11px 13px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .list-row .info .n{font-weight:700;font-size:15px;}
+  .list-row .info .s{font-size:12px;color:var(--muted);margin-top:2px;}
+  .list-row .ops{display:flex;gap:6px;flex-shrink:0;}
+  .mini{border:none;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;}
+  .mini.edit{background:#eef2f7;color:#334155;} .mini.done{background:var(--green-bg);color:var(--green);}
+  .mini.back{background:var(--blue-bg);color:var(--blue);} .mini.del{background:var(--red-bg);color:var(--red);}
+
+  .subtabs{display:flex;gap:8px;margin-bottom:14px;}
+  .subtabs button{flex:1;padding:9px;border:1px solid var(--border);background:var(--card);
+    border-radius:9px;font-size:13px;font-weight:700;color:var(--muted);}
+  .subtabs button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+  .set-status{font-size:13px;padding:10px 12px;border-radius:9px;margin-top:10px;font-weight:600;}
+  .set-status.ok{background:var(--green-bg);color:var(--green);}
+  .set-status.ng{background:var(--red-bg);color:var(--red);}
+  .set-note{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12.5px;
+    padding:10px 12px;border-radius:9px;margin-bottom:14px;line-height:1.6;}
+
+  /* bottom nav */
+  nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);
+    display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom);}
+  nav.bottom button{flex:1;background:none;border:none;padding:9px 0 8px;font-size:10.5px;
+    color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;}
+  nav.bottom button .ic{font-size:19px;line-height:1;}
+  nav.bottom button.active{color:var(--primary);}
+
+  /* fab */
+  .fab{position:fixed;right:18px;bottom:78px;background:var(--primary);color:#fff;border:none;
+    width:54px;height:54px;border-radius:50%;font-size:28px;box-shadow:0 4px 12px rgba(37,99,235,.4);z-index:15;line-height:1;}
+
+  /* undo toast */
+  .toast{position:fixed;left:12px;right:12px;bottom:78px;background:#1f2933;color:#fff;
+    border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;
+    gap:12px;z-index:30;box-shadow:0 4px 16px rgba(0,0,0,.28);font-size:13.5px;max-width:616px;margin:0 auto;}
+  .toast button{background:none;border:none;color:#7dd3fc;font-weight:800;font-size:14px;padding:4px 8px;white-space:nowrap;}
+
+  /* confirm modal */
+  .modal-back{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .modal{background:#fff;border-radius:16px;width:100%;max-width:360px;padding:20px 20px 16px;box-shadow:0 12px 40px rgba(0,0,0,.3);}
+  .modal h3{font-size:17px;margin-bottom:10px;}
+  .modal p{font-size:14px;color:var(--muted);margin:0 0 18px;line-height:1.6;}
+  .modal p b{color:var(--text);}
+  .modal-actions{display:flex;gap:10px;}
+  .modal-actions .btn{flex:1;padding:12px;}
+
+  /* print view */
+  #printView{position:fixed;inset:0;background:#fff;z-index:40;overflow:auto;padding:20px;}
+  #printView .pv-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  #printView h2{font-size:20px;}
+  .print-item{border:1px solid #333;border-radius:8px;padding:10px 12px;margin-bottom:8px;}
+  .print-item .pi-name{font-size:17px;font-weight:800;}
+  .print-item .pi-line{font-size:14px;margin-top:3px;}
+  .print-item .pi-call{font-size:15px;font-weight:800;color:#b91c1c;margin-top:4px;}
+  .no-print{}
+  .print-only{display:none;}
+  @media print{
+    .no-print{display:none !important;}
+    .print-only{display:block !important;}
+    #printView{position:static;padding:0;}
+    body{padding:0;background:#fff;}
+    .print-item{page-break-inside:avoid;border-color:#000;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>リフィル来局管理</h1>
+  <button class="hdr-btn" id="printBtn">🖨 来局予定を一括印刷</button>
+</header>
+<div id="demoBanner" class="demo-banner hidden">
+  <b>デモモード</b>：サンプルデータで動作中。設定でスプレッドシートを接続すると端末間で共有されます。
+</div>
+
+<main id="app">
+  <!-- ===== Dashboard ===== -->
+  <section id="tab-dash">
+    <div class="summary">
+      <div class="chip g"><div class="n" id="sumToday">0</div><div class="l">本日来局予定</div></div>
+      <div class="chip a"><div class="n" id="sumLate">0</div><div class="l">遅延・要対応</div></div>
+      <div class="chip b"><div class="n" id="sumSoon">0</div><div class="l">もうすぐ</div></div>
+    </div>
+    <div id="dashList"></div>
+  </section>
+
+  <!-- ===== Calendar ===== -->
+  <section id="tab-cal" class="hidden">
+    <div class="cal-head">
+      <button id="calPrev">‹</button>
+      <div class="ym" id="calYm"></div>
+      <button id="calNext">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div id="calDetail" style="margin-top:14px;"></div>
+  </section>
+
+  <!-- ===== Patients ===== -->
+  <section id="tab-pt" class="hidden">
+    <div class="subtabs">
+      <button id="subActive" class="active">対応中</button>
+      <button id="subDone">完了</button>
+    </div>
+    <div id="ptList"></div>
+  </section>
+
+  <!-- ===== Patient form ===== -->
+  <section id="tab-form" class="hidden">
+    <h2 id="formTitle" style="font-size:18px;margin-bottom:14px;">新規登録</h2>
+    <input type="hidden" id="f_id">
+    <div class="field">
+      <label>患者氏名 <span class="req">*</span></label>
+      <input id="f_name" type="text" placeholder="山田 太郎">
+    </div>
+    <div class="field">
+      <label>電話番号 <span class="req">*</span></label>
+      <input id="f_phone" type="tel" placeholder="090-1234-5678" inputmode="tel">
+    </div>
+    <div class="field">
+      <label>薬剤メモ（複数薬はまとめて記入・任意）</label>
+      <textarea id="f_drug" placeholder="アムロジピン錠5mg、メトホルミン錠250mg …"></textarea>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>投与日数 <span class="req">*</span></label>
+        <input id="f_days" type="number" inputmode="numeric" placeholder="30">
+        <div class="hint">1回分の日数</div>
+      </div>
+      <div class="field">
+        <label>前回調剤日 <span class="req">*</span></label>
+        <input id="f_last" type="date">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>リフィル総回数 <span class="req">*</span></label>
+        <input id="f_total" type="number" inputmode="numeric" placeholder="3">
+      </div>
+      <div class="field">
+        <label>今何回目 <span class="req">*</span></label>
+        <input id="f_cur" type="number" inputmode="numeric" placeholder="1">
+        <div class="hint">前回調剤が何回目か</div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" id="formCancel">キャンセル</button>
+      <button class="btn btn-primary" id="formSave">保存</button>
+    </div>
+  </section>
+
+  <!-- ===== Settings ===== -->
+  <section id="tab-set" class="hidden">
+    <div class="set-note">
+      スマホと薬局PCでデータを共有するには、GASのWebアプリURLとスプレッドシートURLを設定します。
+      未設定でもデモモードで動作します。
+    </div>
+    <div class="field">
+      <label>GAS Web App URL</label>
+      <input id="s_gas" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <div class="field">
+      <label>スプレッドシートURL</label>
+      <input id="s_ss" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit">
+      <div class="hint">共有先のGoogleスプレッドシートのURLを貼り付け</div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" id="setTest">接続テスト</button>
+      <button class="btn btn-primary" id="setSave">保存</button>
+    </div>
+    <div id="setStatus"></div>
+  </section>
+</main>
+
+<button class="fab hidden" id="fab">＋</button>
+
+<div id="undoToast" class="toast hidden"><span id="undoText"></span><button id="undoBtn">元に戻す</button></div>
+
+<div id="confirmBack" class="modal-back hidden">
+  <div class="modal">
+    <h3 id="confirmTitle">調剤済みにしますか？</h3>
+    <p id="confirmMsg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="confirmNo">キャンセル</button>
+      <button class="btn btn-primary" id="confirmYes">調剤済みにする</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom">
+  <button data-tab="dash" class="active"><span class="ic">📋</span>ダッシュボード</button>
+  <button data-tab="cal"><span class="ic">📅</span>カレンダー</button>
+  <button data-tab="pt"><span class="ic">👥</span>患者</button>
+  <button data-tab="set"><span class="ic">⚙️</span>設定</button>
+</nav>
+
+<!-- print overlay -->
+<div id="printView" class="hidden">
+  <div class="pv-head no-print">
+    <h2>来局予定一覧</h2>
+    <div>
+      <button class="btn btn-primary" id="doPrint">印刷</button>
+      <button class="btn btn-ghost" id="closePrint">閉じる</button>
+    </div>
+  </div>
+  <h2 class="print-only" id="printTitle" style="margin-bottom:12px;">リフィル 来局予定一覧</h2>
+  <div id="printBody"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- config / connection ---------- */
+  var CFG_KEY = 'refill_config';
+  var DEMO_KEY = 'refill_demo_patients';
+
+  function loadCfg(){
+    try{ var r = localStorage.getItem(CFG_KEY); return r ? JSON.parse(r) : {}; }
+    catch(e){ return {}; }
+  }
+  function saveCfg(c){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){} }
+  function extractSsId(url){
+    if(!url) return '';
+    var m = String(url).match(/\/d\/([\w-]+)/);
+    return m ? m[1] : String(url).trim();
+  }
+  function isConnected(){
+    var c = loadCfg();
+    return !!(c.gasUrl && c.ssId);
+  }
+
+  /* ---------- date helpers ---------- */
+  function todayMid(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
+  function parseYMD(s){
+    if(!s) return null;
+    var p = String(s).split('-');
+    if(p.length !== 3) return null;
+    var d = new Date(+p[0], +p[1]-1, +p[2]); d.setHours(0,0,0,0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmtYMD(d){
+    return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+  }
+  function fmtMD(d){ return (d.getMonth()+1) + '/' + d.getDate(); }
+  function addDays(d, n){ var x = new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+  function diffDays(a, b){ return Math.round((a.getTime()-b.getTime())/86400000); }
+
+  /* ---------- status computation ---------- */
+  // returns {done|future|red|yellow|green|blue, target, winStart, winEnd, d, label}
+  function computeStatus(p){
+    if(p.currentCount >= p.totalRefill && p.totalRefill > 0){
+      return { color:'done', label:'全回数調剤済み' };
+    }
+    var last = parseYMD(p.lastDispenseDate);
+    if(!last || !p.daysSupply){ return { color:'unknown', label:'情報不足' }; }
+    var target = addDays(last, p.daysSupply);
+    var today = todayMid();
+    var d = diffDays(target, today);
+    var color, label;
+    if(d > 7){ color='future'; label='まだ先'; }
+    else if(d >= 1){ color='blue'; label='もうすぐ（あと'+d+'日）'; }
+    else if(d === 0){ color='green'; label='本日が目安日'; }
+    else if(d >= -7){ color='yellow'; label='遅延（'+(-d)+'日超過）'; }
+    else { color='red'; label='要対応（'+(-d)+'日超過）'; }
+    return { color:color, label:label, target:target, winStart:addDays(target,-7), winEnd:addDays(target,7), d:d };
+  }
+  var COLOR_RANK = { red:0, yellow:1, green:2, blue:3, future:4, unknown:5, done:6 };
+
+  /* ---------- store (GAS or demo) ---------- */
+  function callApi(action, payload){
+    var c = loadCfg();
+    var body = { action: action, payload: Object.assign({}, payload||{}, { spreadsheetId: c.ssId }) };
+    return fetch(c.gasUrl, { method:'POST', body: JSON.stringify(body), redirect:'follow' })
+      .then(function(res){ return res.text(); })
+      .then(function(text){
+        var data;
+        try{ data = JSON.parse(text); }
+        catch(e){ throw new Error('APIレスポンス解析失敗: ' + text.substring(0,120)); }
+        if(data.error) throw new Error(data.error);
+        return data.result;
+      });
+  }
+
+  function demoRead(){
+    try{
+      var r = localStorage.getItem(DEMO_KEY);
+      if(r) return JSON.parse(r);
+    }catch(e){}
+    var seed = demoSeed();
+    localStorage.setItem(DEMO_KEY, JSON.stringify(seed));
+    return seed;
+  }
+  function demoWrite(arr){ localStorage.setItem(DEMO_KEY, JSON.stringify(arr)); }
+  function nowStr(){
+    var d = new Date();
+    return fmtYMD(d)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+  }
+  function demoSeed(){
+    var t = todayMid();
+    function mk(name, phone, drug, days, total, cur, targetOffset){
+      // lastDispenseDate = today + targetOffset - days  => target = today+targetOffset
+      var last = addDays(t, targetOffset - days);
+      return { id:'r_demo_'+Math.random().toString(36).slice(2,9), name:name, phone:phone,
+        drugMemo:drug, daysSupply:days, totalRefill:total, currentCount:cur,
+        lastDispenseDate:fmtYMD(last), status:'active', createdAt:nowStr(), updatedAt:nowStr() };
+    }
+    return [
+      mk('田中 花子','090-1111-2222','アムロジピン錠5mg',30,3,1,-10), // red
+      mk('佐藤 一郎','080-3333-4444','メトホルミン錠250mg',28,3,2,-3),  // yellow
+      mk('鈴木 美咲','090-5555-6666','ロスバスタチン錠2.5mg',30,3,1,0),  // green
+      mk('高橋 健','070-7777-8888','テルミサルタン錠40mg',30,2,1,5),     // blue
+      mk('渡辺 恵','090-9999-0000','レボチロキシン錠50µg',56,3,2,20)     // future(calendar only)
+    ];
+  }
+
+  var store = {
+    list: function(){
+      if(isConnected()) return callApi('list', {});
+      return Promise.resolve(demoRead().filter(function(p){ return p.status==='active'; }));
+    },
+    listCompleted: function(){
+      if(isConnected()) return callApi('listCompleted', {});
+      return Promise.resolve(demoRead().filter(function(p){ return p.status==='completed'; }));
+    },
+    add: function(p){
+      if(isConnected()) return callApi('add', p);
+      var arr = demoRead();
+      var rec = Object.assign({ id:'r_demo_'+Date.now()+'_'+Math.floor(Math.random()*1e6),
+        status:'active', createdAt:nowStr(), updatedAt:nowStr() }, p);
+      arr.push(rec); demoWrite(arr); return Promise.resolve(rec);
+    },
+    update: function(p){
+      if(isConnected()) return callApi('update', p);
+      var arr = demoRead();
+      for(var i=0;i<arr.length;i++){ if(arr[i].id===p.id){ Object.assign(arr[i], p, {updatedAt:nowStr()}); } }
+      demoWrite(arr); return Promise.resolve(true);
+    },
+    dispense: function(id){
+      if(isConnected()) return callApi('dispense', {id:id});
+      var arr = demoRead();
+      for(var i=0;i<arr.length;i++){ if(arr[i].id===id){
+        var n = arr[i].currentCount+1; if(n>arr[i].totalRefill) n=arr[i].totalRefill;
+        arr[i].currentCount=n; arr[i].lastDispenseDate=fmtYMD(todayMid()); arr[i].updatedAt=nowStr();
+      }}
+      demoWrite(arr); return Promise.resolve(true);
+    },
+    setStatus: function(id, status){
+      if(isConnected()) return callApi(status==='completed'?'complete':'reactivate', {id:id});
+      var arr = demoRead();
+      for(var i=0;i<arr.length;i++){ if(arr[i].id===id){ arr[i].status=status; arr[i].updatedAt=nowStr(); } }
+      demoWrite(arr); return Promise.resolve(true);
+    },
+    remove: function(id){
+      if(isConnected()) return callApi('remove', {id:id});
+      var arr = demoRead().filter(function(p){ return p.id!==id; });
+      demoWrite(arr); return Promise.resolve(true);
+    }
+  };
+
+  /* ---------- rendering: dashboard ---------- */
+  function refillTag(p){ return '<span class="refill-tag">リフィル '+p.currentCount+'/'+p.totalRefill+'回</span>'; }
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function renderDash(list){
+    var shown = list.map(function(p){ return { p:p, s:computeStatus(p) }; });
+    shown.sort(function(a,b){
+      var r = (COLOR_RANK[a.s.color]|0)-(COLOR_RANK[b.s.color]|0);
+      if(r!==0) return r;
+      if(a.s.target && b.s.target) return a.s.target - b.s.target;
+      return 0;
+    });
+    var today=0, late=0, soon=0;
+    shown.forEach(function(x){ if(x.s.color==='green') today++; if(x.s.color==='yellow'||x.s.color==='red') late++; if(x.s.color==='blue') soon++; });
+    $('sumToday').textContent = today;
+    $('sumLate').textContent = late;
+    $('sumSoon').textContent = soon;
+
+    if(shown.length===0){
+      $('dashList').innerHTML = '<div class="empty">登録されている患者はいません。<br>右下の＋から登録できます。</div>';
+      return;
+    }
+    $('dashList').innerHTML = shown.map(function(x){
+      var p=x.p, s=x.s;
+      var win = s.target
+        ? '<span><span class="k">来局窓</span> '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+'</span>'+
+          '<span><span class="k">目安日</span> '+fmtMD(s.target)+'</span>'
+        : '';
+      var actions = s.target
+        ? '<button class="btn btn-primary" data-dispense="'+p.id+'">調剤済みにする</button>'
+        : '';
+      return '<div class="card '+s.color+'"><div class="bar"></div>'+
+        '<div class="card-top"><div class="pname">'+esc(p.name)+'</div>'+
+          '<span class="badge '+s.color+'">'+esc(s.label)+'</span></div>'+
+        '<div class="meta">'+refillTag(p)+win+'</div>'+
+        (p.drugMemo?'<div class="meta"><span>💊 '+esc(p.drugMemo)+'</span></div>':'')+
+        '<div class="card-actions">'+actions+
+          '<a class="btn-tel" href="tel:'+esc(p.phone)+'">📞 '+esc(p.phone)+'</a>'+
+        '</div></div>';
+    }).join('');
+  }
+
+  /* ---------- rendering: calendar ---------- */
+  var calDate = todayMid();
+  function renderCal(list){
+    var y = calDate.getFullYear(), m = calDate.getMonth();
+    $('calYm').textContent = y + '年' + (m+1) + '月';
+    // map targetYMD -> [{p,s}]
+    var byDay = {};
+    list.forEach(function(p){
+      var s = computeStatus(p);
+      if(!s.target) return;
+      if(s.color==='done'||s.color==='unknown') return;
+      var key = fmtYMD(s.target);
+      (byDay[key]=byDay[key]||[]).push({p:p,s:s});
+    });
+    var dows = ['日','月','火','水','木','金','土'];
+    var html = dows.map(function(d,i){ return '<div class="cal-dow '+(i===0?'sun':i===6?'sat':'')+'">'+d+'</div>'; }).join('');
+    var first = new Date(y, m, 1); var startDow = first.getDay();
+    var daysInMonth = new Date(y, m+1, 0).getDate();
+    for(var i=0;i<startDow;i++){ html += '<div class="cal-cell empty"></div>'; }
+    var todayKey = fmtYMD(todayMid());
+    for(var day=1; day<=daysInMonth; day++){
+      var cellDate = new Date(y,m,day); var key = fmtYMD(cellDate);
+      var items = byDay[key]||[];
+      var cls = 'cal-cell' + (items.length?' hasp':'') + (key===todayKey?' today':'');
+      var names = items.slice(0,3).map(function(x){
+        return '<div class="cal-name '+x.s.color+'">'+esc(x.p.name)+'</div>'; }).join('');
+      if(items.length>3) names += '<div class="cal-name">+'+(items.length-3)+'</div>';
+      html += '<div class="'+cls+'"'+(items.length?' data-day="'+key+'"':'')+'>'+
+              '<div class="dnum">'+day+'</div>'+names+'</div>';
+    }
+    $('calGrid').innerHTML = html;
+    $('calDetail').innerHTML = '';
+    window.__calByDay = byDay;
+  }
+  function showCalDay(key){
+    var items = (window.__calByDay||{})[key]||[];
+    if(!items.length){ $('calDetail').innerHTML=''; return; }
+    var d = parseYMD(key);
+    $('calDetail').innerHTML = '<div class="sec-title">'+fmtMD(d)+' の来局予定</div>' +
+      items.map(function(x){
+        var p=x.p, s=x.s;
+        return '<div class="card '+s.color+'"><div class="bar"></div>'+
+          '<div class="card-top"><div class="pname">'+esc(p.name)+'</div>'+refillTag(p)+'</div>'+
+          '<div class="meta"><span><span class="k">来局窓</span> '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+'</span>'+
+          '<span><span class="k">残り</span> '+(p.totalRefill-p.currentCount)+'回</span></div>'+
+          '<div class="card-actions"><a class="btn-tel" href="tel:'+esc(p.phone)+'">📞 '+esc(p.phone)+'</a></div>'+
+          '</div>';
+      }).join('');
+  }
+
+  /* ---------- rendering: patients ---------- */
+  var ptMode = 'active';
+  function renderPt(){
+    var loader = ptMode==='active' ? store.list() : store.listCompleted();
+    loader.then(function(list){
+      if(!list.length){
+        $('ptList').innerHTML = '<div class="empty">'+(ptMode==='active'?'登録された患者はいません。＋から登録してください。':'完了した患者はいません。')+'</div>';
+        return;
+      }
+      $('ptList').innerHTML = list.map(function(p){
+        var s = computeStatus(p);
+        var sub = 'リフィル '+p.currentCount+'/'+p.totalRefill+'回 ・ 投与'+p.daysSupply+'日 ・ '+esc(s.label||'');
+        var ops = ptMode==='active'
+          ? '<button class="mini edit" data-edit="'+p.id+'">編集</button>'+
+            '<button class="mini done" data-complete="'+p.id+'">完了</button>'
+          : '<button class="mini back" data-reactivate="'+p.id+'">戻す</button>'+
+            '<button class="mini del" data-remove="'+p.id+'">削除</button>';
+        return '<div class="list-row"><div class="info"><div class="n">'+esc(p.name)+'</div>'+
+          '<div class="s">'+sub+'</div></div><div class="ops">'+ops+'</div></div>';
+      }).join('');
+    });
+  }
+
+  /* ---------- form ---------- */
+  function openForm(p){
+    $('formTitle').textContent = p ? '患者を編集' : '新規登録';
+    $('f_id').value = p ? p.id : '';
+    $('f_name').value = p ? p.name : '';
+    $('f_phone').value = p ? p.phone : '';
+    $('f_drug').value = p ? p.drugMemo : '';
+    $('f_days').value = p ? p.daysSupply : '';
+    $('f_last').value = p ? p.lastDispenseDate : fmtYMD(todayMid());
+    $('f_total').value = p ? p.totalRefill : '';
+    $('f_cur').value = p ? p.currentCount : '';
+    switchTab('form', true);
+  }
+  function saveForm(){
+    var payload = {
+      name: $('f_name').value.trim(),
+      phone: $('f_phone').value.trim(),
+      drugMemo: $('f_drug').value.trim(),
+      daysSupply: parseInt($('f_days').value,10)||0,
+      totalRefill: parseInt($('f_total').value,10)||0,
+      currentCount: parseInt($('f_cur').value,10)||0,
+      lastDispenseDate: $('f_last').value
+    };
+    if(!payload.name){ alert('患者氏名は必須です'); return; }
+    if(!payload.phone){ alert('電話番号は必須です'); return; }
+    if(!payload.daysSupply){ alert('投与日数を入力してください'); return; }
+    if(!payload.totalRefill){ alert('リフィル総回数を入力してください'); return; }
+    if(!payload.currentCount){ alert('今何回目かを入力してください'); return; }
+    if(!payload.lastDispenseDate){ alert('前回調剤日を入力してください'); return; }
+    var id = $('f_id').value;
+    var op = id ? store.update(Object.assign({id:id}, payload)) : store.add(payload);
+    op.then(function(){ switchTab('pt'); ptMode='active'; setSub(); renderPt(); refreshAll(); })
+      .catch(function(e){ alert('保存失敗: '+e.message); });
+  }
+
+  /* ---------- print ---------- */
+  function openPrint(){
+    store.list().then(function(list){
+      var rows = [];
+      list.forEach(function(p){
+        var s = computeStatus(p);
+        if(!s.target) return;
+        rows.push({p:p, s:s});
+      });
+      rows.sort(function(a,b){ return a.s.target - b.s.target; });
+      $('printTitle').textContent = 'リフィル 来局予定一覧（' + fmtMD(todayMid()) + ' 時点）';
+      if(!rows.length){
+        $('printBody').innerHTML = '<div class="empty">現在フォローが必要な来局予定の患者はいません。</div>';
+      } else {
+        $('printBody').innerHTML = rows.map(function(x){
+          var p=x.p, s=x.s;
+          return '<div class="print-item">'+
+            '<div class="pi-name">'+esc(p.name)+'　<span style="font-size:13px;font-weight:700;">リフィル '+p.currentCount+'/'+p.totalRefill+'回</span></div>'+
+            '<div class="pi-line">次回は '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+' に来局予定　／　☎ '+esc(p.phone)+'</div>'+
+            '<div class="pi-call">'+fmtMD(s.target)+' まで来なければ電話！</div>'+
+          '</div>';
+        }).join('');
+      }
+      $('printView').classList.remove('hidden');
+    });
+  }
+
+  /* ---------- tabs ---------- */
+  function switchTab(tab, fromForm){
+    ['dash','cal','pt','form','set'].forEach(function(t){
+      $('tab-'+t).classList.toggle('hidden', t!==tab);
+    });
+    // bottom nav highlight (form maps to pt)
+    var navTab = tab==='form' ? 'pt' : tab;
+    Array.prototype.forEach.call(document.querySelectorAll('nav.bottom button'), function(b){
+      b.classList.toggle('active', b.getAttribute('data-tab')===navTab);
+    });
+    $('fab').classList.toggle('hidden', tab!=='pt');
+    if(tab==='pt' && !fromForm){ renderPt(); }
+    if(tab==='cal'){ store.list().then(renderCal); }
+    if(tab==='dash'){ refreshAll(); }
+  }
+
+  function setSub(){
+    $('subActive').classList.toggle('active', ptMode==='active');
+    $('subDone').classList.toggle('active', ptMode==='completed');
+  }
+
+  /* ---------- confirm modal ---------- */
+  function confirmDispense(name){
+    return new Promise(function(resolve){
+      $('confirmMsg').innerHTML = '<b>'+esc(name||'この患者')+'</b> を調剤済みにします。<br>リフィル回数 +1・前回調剤日を本日に更新し、次回来局日を再計算します。';
+      var back = $('confirmBack');
+      back.classList.remove('hidden');
+      function close(v){
+        back.classList.add('hidden');
+        $('confirmYes').onclick = null; $('confirmNo').onclick = null; back.onclick = null;
+        resolve(v);
+      }
+      $('confirmYes').onclick = function(){ close(true); };
+      $('confirmNo').onclick = function(){ close(false); };
+      back.onclick = function(e){ if(e.target===back) close(false); };
+    });
+  }
+
+  /* ---------- undo ---------- */
+  var undoTimer = null;
+  function showUndo(name, id, prev){
+    $('undoText').textContent = '「'+(name||'患者')+'」を調剤済みにしました';
+    var toast = $('undoToast');
+    toast.classList.remove('hidden');
+    if(undoTimer) clearTimeout(undoTimer);
+    undoTimer = setTimeout(function(){ toast.classList.add('hidden'); }, 8000);
+    $('undoBtn').onclick = function(){
+      toast.classList.add('hidden');
+      if(undoTimer) clearTimeout(undoTimer);
+      store.update({ id:id, currentCount:prev.currentCount, lastDispenseDate:prev.lastDispenseDate }).then(refreshAll);
+    };
+  }
+
+  /* ---------- refresh ---------- */
+  function refreshAll(){
+    $('demoBanner').classList.toggle('hidden', isConnected());
+    store.list().then(function(list){
+      renderDash(list);
+      if(!$('tab-cal').classList.contains('hidden')) renderCal(list);
+    }).catch(function(e){
+      $('dashList').innerHTML = '<div class="empty">読み込み失敗: '+esc(e.message)+'<br>設定の接続先を確認してください。</div>';
+    });
+  }
+
+  /* ---------- events ---------- */
+  function bind(){
+    Array.prototype.forEach.call(document.querySelectorAll('nav.bottom button'), function(b){
+      b.addEventListener('click', function(){ switchTab(b.getAttribute('data-tab')); });
+    });
+    $('fab').addEventListener('click', function(){ openForm(null); });
+    $('formSave').addEventListener('click', saveForm);
+    $('formCancel').addEventListener('click', function(){ switchTab('pt'); });
+    $('subActive').addEventListener('click', function(){ ptMode='active'; setSub(); renderPt(); });
+    $('subDone').addEventListener('click', function(){ ptMode='completed'; setSub(); renderPt(); });
+
+    $('calPrev').addEventListener('click', function(){ calDate=new Date(calDate.getFullYear(),calDate.getMonth()-1,1); store.list().then(renderCal); });
+    $('calNext').addEventListener('click', function(){ calDate=new Date(calDate.getFullYear(),calDate.getMonth()+1,1); store.list().then(renderCal); });
+
+    // delegated clicks
+    document.addEventListener('click', function(e){
+      var t = e.target.closest('[data-dispense]');
+      if(t){
+        var did = t.getAttribute('data-dispense');
+        var card = t.closest('.card'); var nm = card ? (card.querySelector('.pname')||{}).textContent : '';
+        confirmDispense(nm).then(function(ok){
+          if(!ok) return;
+          store.list().then(function(l){
+            var p = l.filter(function(x){return x.id===did;})[0];
+            var prev = p ? { currentCount:p.currentCount, lastDispenseDate:p.lastDispenseDate } : null;
+            store.dispense(did).then(function(){
+              refreshAll();
+              if(prev) showUndo(nm, did, prev);
+            });
+          });
+        });
+        return;
+      }
+      var day = e.target.closest('[data-day]');
+      if(day){ showCalDay(day.getAttribute('data-day')); return; }
+      var ed = e.target.closest('[data-edit]');
+      if(ed){ var id=ed.getAttribute('data-edit'); store.list().then(function(l){ var p=l.filter(function(x){return x.id===id;})[0]; if(p) openForm(p); }); return; }
+      var cp = e.target.closest('[data-complete]');
+      if(cp){ if(confirm('リフィル完了にして一覧から外しますか？')){ store.setStatus(cp.getAttribute('data-complete'),'completed').then(function(){ renderPt(); refreshAll(); }); } return; }
+      var ra = e.target.closest('[data-reactivate]');
+      if(ra){ store.setStatus(ra.getAttribute('data-reactivate'),'active').then(function(){ renderPt(); refreshAll(); }); return; }
+      var rm = e.target.closest('[data-remove]');
+      if(rm){ if(confirm('この患者を完全に削除しますか？')){ store.remove(rm.getAttribute('data-remove')).then(renderPt); } return; }
+    });
+
+    // settings
+    var c = loadCfg();
+    $('s_gas').value = c.gasUrl||'';
+    $('s_ss').value = c.ssUrl||'';
+    $('setSave').addEventListener('click', function(){
+      var gasUrl = $('s_gas').value.trim();
+      var ssUrl = $('s_ss').value.trim();
+      saveCfg({ gasUrl:gasUrl, ssUrl:ssUrl, ssId:extractSsId(ssUrl) });
+      $('setStatus').className='set-status ok'; $('setStatus').textContent='保存しました。'+(isConnected()?'接続モードで動作します。':'（デモモード：両方のURLが必要です）');
+      refreshAll();
+    });
+    $('setTest').addEventListener('click', function(){
+      var gasUrl = $('s_gas').value.trim(); var ssId = extractSsId($('s_ss').value.trim());
+      if(!gasUrl || !ssId){ $('setStatus').className='set-status ng'; $('setStatus').textContent='GAS URL と スプレッドシートURL の両方を入力してください。'; return; }
+      $('setStatus').className='set-status'; $('setStatus').textContent='接続テスト中...';
+      fetch(gasUrl, { method:'POST', body:JSON.stringify({action:'ping', payload:{spreadsheetId:ssId}}), redirect:'follow' })
+        .then(function(r){ return r.text(); })
+        .then(function(txt){ var d=JSON.parse(txt); if(d.error) throw new Error(d.error);
+          $('setStatus').className='set-status ok'; $('setStatus').textContent='接続成功 ✓ 「保存」で確定してください。'; })
+        .catch(function(err){ $('setStatus').className='set-status ng'; $('setStatus').textContent='接続失敗: '+err.message; });
+    });
+
+    $('printBtn').addEventListener('click', openPrint);
+    $('closePrint').addEventListener('click', function(){ $('printView').classList.add('hidden'); });
+    $('doPrint').addEventListener('click', function(){ window.print(); });
+  }
+
+  /* ---------- init ---------- */
+  bind();
+  refreshAll();
+})();
+</script>
+</body>
+</html>
