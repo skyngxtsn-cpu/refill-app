@@ -501,7 +501,7 @@
     $('dashList').innerHTML = shown.map(function(x){
       var p=x.p, s=x.s;
       var win = s.target
-        ? '<span><span class="k">来局窓</span> '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+'</span>'+
+        ? '<span><span class="k">来局予定日</span> '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+'</span>'+
           '<span><span class="k">目安日</span> '+fmtMD(s.target)+'</span>'
         : '';
       var actions = s.target
@@ -561,7 +561,7 @@
         var p=x.p, s=x.s;
         return '<div class="card '+s.color+'"><div class="bar"></div>'+
           '<div class="card-top"><div class="pname">'+esc(p.name)+'</div>'+refillTag(p)+'</div>'+
-          '<div class="meta"><span><span class="k">来局窓</span> '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+'</span>'+
+          '<div class="meta"><span><span class="k">来局予定日</span> '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+'</span>'+
           '<span><span class="k">残り</span> '+(p.totalRefill-p.currentCount)+'回</span></div>'+
           '<div class="card-actions"><a class="btn-tel" href="tel:'+esc(p.phone)+'">📞 '+esc(p.phone)+'</a></div>'+
           '</div>';
