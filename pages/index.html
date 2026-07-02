@@ -643,8 +643,10 @@
       } else {
         $('printBody').innerHTML = rows.map(function(x){
           var p=x.p, s=x.s;
+          var nextNo = Math.min(p.currentCount + 1, p.totalRefill);
           return '<div class="print-item">'+
-            '<div class="pi-name">'+esc(p.name)+'　<span style="font-size:13px;font-weight:700;">リフィル '+p.currentCount+'/'+p.totalRefill+'回</span></div>'+
+            '<div class="pi-name">'+esc(p.name)+'　<span style="font-size:13px;font-weight:700;">次回=リフィル '+nextNo+'/'+p.totalRefill+'回目</span></div>'+
+            (p.drugMemo ? '<div class="pi-line">薬剤：'+esc(p.drugMemo)+'</div>' : '')+
             '<div class="pi-line">次回は '+fmtMD(s.winStart)+'〜'+fmtMD(s.winEnd)+' に来局予定　／　☎ '+esc(p.phone)+'</div>'+
             '<div class="pi-call">'+fmtMD(s.target)+' まで来なければ電話！</div>'+
           '</div>';
