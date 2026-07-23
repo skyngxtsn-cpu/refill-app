@@ -219,20 +219,20 @@
     <input type="hidden" id="f_id">
     <div class="field">
       <label>患者氏名 <span class="req">*</span></label>
-      <input id="f_name" type="text" placeholder="山田 太郎">
+      <input id="f_name" type="text" placeholder="山田 太郎" autocomplete="off">
     </div>
     <div class="field">
-      <label>電話番号 <span class="req">*</span></label>
-      <input id="f_phone" type="tel" placeholder="090-1234-5678" inputmode="tel">
+      <label>電話番号（任意）</label>
+      <input id="f_phone" type="tel" placeholder="090-1234-5678" inputmode="tel" autocomplete="off">
     </div>
     <div class="field">
       <label>薬剤メモ（複数薬はまとめて記入・任意）</label>
-      <textarea id="f_drug" placeholder="アムロジピン錠5mg、メトホルミン錠250mg …"></textarea>
+      <textarea id="f_drug" placeholder="アムロジピン錠5mg、メトホルミン錠250mg …" autocomplete="off"></textarea>
     </div>
     <div class="row2">
       <div class="field">
         <label>投与日数 <span class="req">*</span></label>
-        <input id="f_days" type="number" inputmode="numeric" placeholder="30">
+        <input id="f_days" type="number" inputmode="numeric" placeholder="30" autocomplete="off">
         <div class="hint">1回分の日数</div>
       </div>
       <div class="field">
@@ -243,11 +243,11 @@
     <div class="row2">
       <div class="field">
         <label>リフィル総回数 <span class="req">*</span></label>
-        <input id="f_total" type="number" inputmode="numeric" placeholder="3">
+        <input id="f_total" type="number" inputmode="numeric" placeholder="3" autocomplete="off">
       </div>
       <div class="field">
         <label>今何回目 <span class="req">*</span></label>
-        <input id="f_cur" type="number" inputmode="numeric" placeholder="1">
+        <input id="f_cur" type="number" inputmode="numeric" placeholder="1" autocomplete="off">
         <div class="hint">前回調剤が何回目か</div>
       </div>
     </div>
@@ -616,7 +616,6 @@
       lastDispenseDate: $('f_last').value
     };
     if(!payload.name){ alert('患者氏名は必須です'); return; }
-    if(!payload.phone){ alert('電話番号は必須です'); return; }
     if(!payload.daysSupply){ alert('投与日数を入力してください'); return; }
     if(!payload.totalRefill){ alert('リフィル総回数を入力してください'); return; }
     if(!payload.currentCount){ alert('今何回目かを入力してください'); return; }
